@@ -1,0 +1,591 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>БЕГУЩИЙ СТОЛ</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+  background: #080D19;
+  font-family: Arial, sans-serif;
+  color: white;
+}
+
+canvas {
+  display: block;
+}
+
+#ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  padding: 25px;
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #D6A83D;
+}
+
+.score {
+  position: absolute;
+  top: 25px;
+  right: 25px;
+  text-align: right;
+  font-size: 14px;
+  color: #9BA7B8;
+}
+
+.score strong {
+  display: block;
+  font-size: 32px;
+  color: white;
+}
+
+#screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #080D19bb;
+  pointer-events: auto;
+  text-align: center;
+  padding: 20px;
+}
+
+.panel {
+  max-width: 420px;
+}
+
+.panel h1 {
+  font-size: clamp(36px, 9vw, 65px);
+  font-weight: 900;
+  color: #D6A83D;
+  margin-bottom: 15px;
+}
+
+.panel p {
+  color: #AAB3C1;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+button {
+  background: #D6A83D;
+  border: none;
+  color: #080D19;
+  padding: 17px 40px;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+button:active {
+  transform: scale(.96);
+}
+
+#controls {
+  position: absolute;
+  bottom: 25px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  pointer-events: auto;
+}
+
+.control {
+  width: 75px;
+  height: 65px;
+  border-radius: 12px;
+  background: #D6A83D;
+  color: #080D19;
+  font-size: 25px;
+  font-weight: bold;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  touch-action: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#hint {
+  position: absolute;
+  bottom: 110px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #ffffff80;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+  <div class="logo">RUNNING TABLE.</div>
+
+  <div class="score">
+    СЧЁТ
+    <strong id="score">0</strong>
+    РЕКОРД: <span id="best">0</span>
+  </div>
+
+  <div id="hint">A / D или ← / → — движение · SPACE — прыжок</div>
+
+  <div id="controls" class="hidden">
+    <div class="control" id="left">←</div>
+    <div class="control" id="jump">↑</div>
+    <div class="control" id="right">→</div>
+  </div>
+</div>
+
+<div id="screen">
+  <div class="panel">
+    <h1 id="title">БЕГУЩИЙ<br>СТОЛ.</h1>
+    <p id="description">
+      Самый красивый стол в мире решил отправиться на пробежку.
+      Помоги ему преодолеть все препятствия!
+    </p>
+    <button id="start">НАЧАТЬ БЕГ</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+// НАСТРОЙКИ
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080D19);
+scene.fog = new THREE.Fog(0x080D19, 20, 85);
+
+const camera = new THREE.PerspectiveCamera(
+  65,
+  innerWidth / innerHeight,
+  0.1,
+  150
+);
+
+camera.position.set(0, 5, 10);
+camera.lookAt(0, 1, -3);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+document.body.appendChild(renderer.domElement);
+
+// СВЕТ
+scene.add(new THREE.HemisphereLight(0xffffff, 0x263044, 2));
+
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.position.set(-5, 12, 8);
+sun.castShadow = true;
+scene.add(sun);
+
+// МАТЕРИАЛЫ
+const gold = new THREE.MeshStandardMaterial({
+  color: 0xD6A83D,
+  roughness: 0.3,
+  metalness: 0.1
+});
+
+const dark = new THREE.MeshStandardMaterial({
+  color: 0x172236,
+  roughness: 0.5
+});
+
+const wood = new THREE.MeshStandardMaterial({
+  color: 0xC58B43,
+  roughness: 0.3
+});
+
+const white = new THREE.MeshStandardMaterial({
+  color: 0xffffff
+});
+
+// СОЗДАНИЕ СТОЛА
+const table = new THREE.Group();
+scene.add(table);
+
+const top = new THREE.Mesh(
+  new THREE.BoxGeometry(2.4, 0.25, 1.4),
+  wood
+);
+
+top.position.y = 1.5;
+top.castShadow = true;
+table.add(top);
+
+// Красивая золотая окантовка
+const border = new THREE.Mesh(
+  new THREE.BoxGeometry(2.46, 0.07, 1.46),
+  gold
+);
+
+border.position.y = 1.43;
+table.add(border);
+
+// Ножки
+const legs = [];
+
+for (let x of [-0.95, 0.95]) {
+  for (let z of [-0.48, 0.48]) {
+    const leg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 1.35, 0.18),
+      dark
+    );
+
+    leg.position.set(x, 0.7, z);
+    leg.castShadow = true;
+    table.add(leg);
+    legs.push(leg);
+
+    // Золотые наконечники
+    const foot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.12, 0.12, 12),
+      gold
+    );
+
+    foot.position.set(x, 0.06, z);
+    table.add(foot);
+  }
+}
+
+// Декоративная поверхность
+const decoration = new THREE.Mesh(
+  new THREE.BoxGeometry(1.5, 0.035, 0.75),
+  gold
+);
+
+decoration.position.y = 1.65;
+table.add(decoration);
+
+table.position.z = 2;
+
+// ПОЛ
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  new THREE.MeshStandardMaterial({
+    color: 0x111C30,
+    roughness: 0.85
+  })
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.08;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ДОРОГА
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 200),
+  new THREE.MeshStandardMaterial({
+    color: 0x202B40,
+    roughness: 0.8
+  })
+);
+
+road.rotation.x = -Math.PI / 2;
+road.position.set(0, -0.05, -40);
+scene.add(road);
+
+// ПОЛОСЫ ДОРОГИ
+const lines = [];
+
+for (let i = 0; i < 30; i++) {
+  const line = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, 0.02, 2),
+    gold
+  );
+
+  line.position.set(0, 0.01, -i * 4);
+  scene.add(line);
+  lines.push(line);
+}
+
+// БОКОВЫЕ ОГНИ
+for (let i = 0; i < 30; i++) {
+  for (let side of [-1, 1]) {
+    const light = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.12, 0.12),
+      gold
+    );
+
+    light.position.set(side * 4.5, 0.1, -i * 4);
+    scene.add(light);
+  }
+}
+
+// ПРЕПЯТСТВИЯ
+const obstacles = [];
+
+function createObstacle() {
+  const obstacle = new THREE.Group();
+
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 1.3, 0.8),
+    new THREE.MeshStandardMaterial({
+      color: 0xC64B42,
+      roughness: 0.5
+    })
+  );
+
+  body.position.y = 0.65;
+  body.castShadow = true;
+  obstacle.add(body);
+
+  const stripe = new THREE.Mesh(
+    new THREE.BoxGeometry(1.15, 0.16, 0.85),
+    gold
+  );
+
+  stripe.position.y = 0.8;
+  obstacle.add(stripe);
+
+  obstacle.position.set(
+    [-2.4, 0, 2.4][Math.floor(Math.random() * 3)],
+    0,
+    -65
+  );
+
+  scene.add(obstacle);
+  obstacles.push(obstacle);
+}
+
+// ПЕРЕМЕННЫЕ ИГРЫ
+let playing = false;
+let lane = 1;
+let jumping = false;
+let velocityY = 0;
+let speed = 0.32;
+let score = 0;
+let spawnTimer = 0;
+let lastTime = 0;
+
+let best = Number(localStorage.getItem('tableBest') || 0);
+
+document.getElementById('best').textContent = best;
+
+const scoreElement = document.getElementById('score');
+const screen = document.getElementById('screen');
+const controls = document.getElementById('controls');
+
+// УПРАВЛЕНИЕ
+function moveLeft() {
+  if (playing) lane = Math.max(0, lane - 1);
+}
+
+function moveRight() {
+  if (playing) lane = Math.min(2, lane + 1);
+}
+
+function jump() {
+  if (playing && !jumping) {
+    jumping = true;
+    velocityY = 0.23;
+  }
+}
+
+addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLeft();
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') moveRight();
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    jump();
+  }
+});
+
+function bindButton(id, action) {
+  const element = document.getElementById(id);
+  element.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    action();
+  });
+}
+
+bindButton('left', moveLeft);
+bindButton('right', moveRight);
+bindButton('jump', jump);
+
+// СТАРТ
+function startGame() {
+  obstacles.forEach(o => scene.remove(o));
+  obstacles.length = 0;
+
+  lane = 1;
+  score = 0;
+  speed = 0.32;
+  spawnTimer = 0;
+  jumping = false;
+  velocityY = 0;
+
+  table.position.set(0, 0, 2);
+
+  playing = true;
+  lastTime = performance.now();
+
+  screen.classList.add('hidden');
+  controls.classList.remove('hidden');
+
+  scoreElement.textContent = '0';
+}
+
+document.getElementById('start').onclick = startGame;
+
+// КОНЕЦ ИГРЫ
+function gameOver() {
+  playing = false;
+  controls.classList.add('hidden');
+
+  if (score > best) {
+    best = score;
+    localStorage.setItem('tableBest', best);
+  }
+
+  document.getElementById('best').textContent = best;
+
+  document.getElementById('title').innerHTML = 'СТОЛ<br>УПАЛ.';
+  document.getElementById('description').innerHTML =
+    'Твой результат: <b>' + score +
+    '</b><br>Рекорд: <b>' + best +
+    '</b><br><br>Попробуешь ещё раз?';
+
+  document.getElementById('start').textContent = 'ЕЩЁ РАЗ';
+
+  screen.classList.remove('hidden');
+}
+
+// АНИМАЦИЯ
+function animate(time) {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min((time - lastTime) / 16.67, 2);
+  lastTime = time;
+
+  if (playing) {
+    score += speed * dt * 0.4;
+    speed += 0.00015 * dt;
+
+    scoreElement.textContent = Math.floor(score);
+
+    // Движение по полосам
+    const targetX = [-2.4, 0, 2.4][lane];
+
+    table.position.x +=
+      (targetX - table.position.x) * 0.18 * dt;
+
+    // Прыжок
+    if (jumping) {
+      table.position.y += velocityY * dt;
+      velocityY -= 0.012 * dt;
+
+      if (table.position.y <= 0) {
+        table.position.y = 0;
+        jumping = false;
+        velocityY = 0;
+      }
+    }
+
+    // Бег ножек
+    const run = Math.sin(time * 0.018) * 0.35;
+
+    legs[0].rotation.x = run;
+    legs[1].rotation.x = -run;
+    legs[2].rotation.x = -run;
+    legs[3].rotation.x = run;
+
+    // Небольшое движение корпуса
+    top.rotation.z = Math.sin(time * 0.012) * 0.025;
+
+    // Движение дороги
+    lines.forEach(line => {
+      line.position.z += speed * dt;
+
+      if (line.position.z > 8) {
+        line.position.z -= 120;
+      }
+    });
+
+    // Создание препятствий
+    spawnTimer += dt;
+
+    if (spawnTimer > 85) {
+      createObstacle();
+      spawnTimer = 0;
+    }
+
+    // Движение препятствий
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const o = obstacles[i];
+
+      o.position.z += speed * dt;
+
+      if (o.position.z > 10) {
+        scene.remove(o);
+        obstacles.splice(i, 1);
+        continue;
+      }
+
+      // Столкновение
+      const sameLane =
+        Math.abs(o.position.x - table.position.x) < 1.3;
+
+      const near =
+        Math.abs(o.position.z - table.position.z) < 1.1;
+
+      const isJumping = table.position.y > 0.7;
+
+      if (sameLane && near && !isJumping) {
+        gameOver();
+        break;
+      }
+    }
+  }
+
+  // Камера следует за столом
+  camera.position.x +=
+    (table.position.x * 0.2 - camera.position.x) * 0.04;
+
+  camera.lookAt(table.position.x * 0.15, 1, -3);
+
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+
+// АДАПТАЦИЯ
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+
+</body>
+</html>
