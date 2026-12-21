@@ -4,588 +4,739 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>БЕГУЩИЙ СТОЛ</title>
+<title>RUNNING-TABLE</title>
 
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;
+ background:#080d19;color:white;
+ font-family:Arial,sans-serif;
 }
-
-body {
-  overflow: hidden;
-  background: #080D19;
-  font-family: Arial, sans-serif;
-  color: white;
+canvas{display:block}
+#menu{
+ position:fixed;inset:0;z-index:10;
+ background:linear-gradient(120deg,#080d19ed,#111d2eee);
+ display:flex;align-items:center;justify-content:center;
+ text-align:center;
 }
-
-canvas {
-  display: block;
+.panel{width:min(90%,460px)}
+h1{
+ font-size:clamp(42px,10vw,76px);
+ letter-spacing:5px;margin:0;
+ color:#d6a83d;
 }
-
-#ui {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  padding: 25px;
+.subtitle{color:#aab3c1;letter-spacing:3px}
+button{
+ background:#d6a83d;color:#080d19;
+ border:0;padding:16px 30px;
+ font-weight:bold;font-size:16px;
+ cursor:pointer;margin-top:20px;
 }
-
-.logo {
-  font-size: 24px;
-  font-weight: 900;
-  letter-spacing: 3px;
-  color: #D6A83D;
+#hud{
+ position:fixed;inset:0;pointer-events:none;
+ display:none;
 }
-
-.score {
-  position: absolute;
-  top: 25px;
-  right: 25px;
-  text-align: right;
-  font-size: 14px;
-  color: #9BA7B8;
+#top{
+ position:absolute;top:18px;left:18px;
+ background:#080d19bb;padding:14px;
+ border-left:3px solid #d6a83d;
 }
-
-.score strong {
-  display: block;
-  font-size: 32px;
-  color: white;
+#mission{font-size:13px;color:#d6a83d;margin-top:8px}
+#health{
+ position:absolute;bottom:25px;left:20px;
+ background:#080d19dd;padding:12px;
 }
-
-#screen {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #080D19bb;
-  pointer-events: auto;
-  text-align: center;
-  padding: 20px;
+#crosshair{
+ position:absolute;top:50%;left:50%;
+ transform:translate(-50%,-50%);
+ font-size:25px;color:#d6a83d;
 }
-
-.panel {
-  max-width: 420px;
+#hint{
+ position:absolute;bottom:25px;right:20px;
+ text-align:right;color:#ddd;font-size:12px;
 }
-
-.panel h1 {
-  font-size: clamp(36px, 9vw, 65px);
-  font-weight: 900;
-  color: #D6A83D;
-  margin-bottom: 15px;
+#message{
+ position:absolute;top:25%;width:100%;
+ text-align:center;font-size:20px;
+ color:#d6a83d;text-shadow:0 2px 8px black;
 }
-
-.panel p {
-  color: #AAB3C1;
-  line-height: 1.7;
-  margin-bottom: 25px;
+#mobile{
+ position:absolute;bottom:100px;right:20px;
+ display:none;pointer-events:auto;
 }
-
-button {
-  background: #D6A83D;
-  border: none;
-  color: #080D19;
-  padding: 17px 40px;
-  font-size: 16px;
-  font-weight: 900;
-  cursor: pointer;
-  border-radius: 5px;
-}
-
-button:active {
-  transform: scale(.96);
-}
-
-#controls {
-  position: absolute;
-  bottom: 25px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 25px;
-  pointer-events: auto;
-}
-
-.control {
-  width: 75px;
-  height: 65px;
-  border-radius: 12px;
-  background: #D6A83D;
-  color: #080D19;
-  font-size: 25px;
-  font-weight: bold;
-  display: grid;
-  place-items: center;
-  user-select: none;
-  touch-action: none;
-}
-
-.hidden {
-  display: none !important;
-}
-
-#hint {
-  position: absolute;
-  bottom: 110px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  color: #ffffff80;
-  font-size: 12px;
+#mobile button{padding:18px;margin:4px}
+@media(max-width:700px){
+ #mobile{display:block}
 }
 </style>
 </head>
 
 <body>
 
-<div id="ui">
-  <div class="logo">RUNNING TABLE.</div>
-
-  <div class="score">
-    СЧЁТ
-    <strong id="score">0</strong>
-    РЕКОРД: <span id="best">0</span>
-  </div>
-
-  <div id="hint">A / D или ← / → — движение · SPACE — прыжок</div>
-
-  <div id="controls" class="hidden">
-    <div class="control" id="left">←</div>
-    <div class="control" id="jump">↑</div>
-    <div class="control" id="right">→</div>
-  </div>
+<div id="menu">
+ <div class="panel">
+  <h1>RUNNING-TABLE</h1>
+  <p class="subtitle">OPEN WORLD · SURVIVAL · HOCKEY</p>
+  <p>Город больше не тот, каким ты его помнишь.</p>
+  <p>Найди команду «Юность» и выясни, что произошло с тренером.</p>
+  <button onclick="startGame()">НАЧАТЬ ИГРУ</button>
+  <p style="font-size:11px;color:#8993a3">
+   WASD — движение · Мышь — обзор · ЛКМ — выстрел · E — взаимодействие
+  </p>
+ </div>
 </div>
 
-<div id="screen">
-  <div class="panel">
-    <h1 id="title">БЕГУЩИЙ<br>СТОЛ.</h1>
-    <p id="description">
-      Самый красивый стол в мире решил отправиться на пробежку.
-      Помоги ему преодолеть все препятствия!
-    </p>
-    <button id="start">НАЧАТЬ БЕГ</button>
-  </div>
+<div id="hud">
+ <div id="top">
+  <b>RUNNING-TABLE</b>
+  <div>ЛОКАЦИЯ: Набережные Челны</div>
+  <div id="mission">ЗАДАНИЕ: Найти хоккейную раздевалку</div>
+ </div>
+ <div id="crosshair">+</div>
+ <div id="health">
+  <div>ЗДОРОВЬЕ: <span id="hp">100</span>%</div>
+  <div>ПАТРОНЫ: <span id="ammo">30</span></div>
+  <div>ЗОМБИ: <span id="kills">0</span></div>
+ </div>
+ <div id="hint">
+  WASD — ходить<br>
+  SHIFT — бег<br>
+  E — разговор / действие<br>
+  ЛКМ — стрелять<br>
+  ESC — меню мыши
+ </div>
+ <div id="message"></div>
+ <div id="mobile">
+  <button onclick="shoot()">ОГОНЬ</button>
+  <button onclick="interact()">E</button>
+ </div>
 </div>
 
 <script type="module">
+
 import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-// НАСТРОЙКИ
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080D19);
-scene.fog = new THREE.Fog(0x080D19, 20, 85);
+/* =========================
+   ОСНОВА ИГРЫ
+========================= */
 
-const camera = new THREE.PerspectiveCamera(
-  65,
-  innerWidth / innerHeight,
-  0.1,
-  150
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91a9b8);
+scene.fog=new THREE.Fog(0x91a9b8,45,230);
+
+const camera=new THREE.PerspectiveCamera(
+ 75,innerWidth/innerHeight,0.1,500
 );
+camera.position.set(0,2,12);
 
-camera.position.set(0, 5, 10);
-camera.lookAt(0, 1, -3);
-
-const renderer = new THREE.WebGLRenderer({
-  antialias: true
-});
-
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-// СВЕТ
-scene.add(new THREE.HemisphereLight(0xffffff, 0x263044, 2));
+scene.add(new THREE.HemisphereLight(0xc8e0ff,0x44404a,2));
 
-const sun = new THREE.DirectionalLight(0xffffff, 3);
-sun.position.set(-5, 12, 8);
-sun.castShadow = true;
+const sun=new THREE.DirectionalLight(0xffe4bd,2.4);
+sun.position.set(-40,70,30);
+sun.castShadow=true;
 scene.add(sun);
 
-// МАТЕРИАЛЫ
-const gold = new THREE.MeshStandardMaterial({
-  color: 0xD6A83D,
-  roughness: 0.3,
-  metalness: 0.1
+/* =========================
+   ПЕРЕМЕННЫЕ
+========================= */
+
+const clock=new THREE.Clock();
+const keys={};
+const zombies=[];
+const people=[];
+const cars=[];
+const obstacles=[];
+const interactables=[];
+
+let hp=100;
+let ammo=30;
+let kills=0;
+let started=false;
+let gameOver=false;
+let messageTimer=0;
+let mission=0;
+let fireCooldown=0;
+
+const player={
+ speed:7,
+ run:12,
+ radius:0.65
+};
+
+let yaw=0,pitch=0;
+const raycaster=new THREE.Raycaster();
+
+const $=id=>document.getElementById(id);
+
+/* =========================
+   МАТЕРИАЛЫ
+========================= */
+
+const mat=(color,roughness=0.85)=>new THREE.MeshStandardMaterial({
+ color,roughness
 });
 
-const dark = new THREE.MeshStandardMaterial({
-  color: 0x172236,
-  roughness: 0.5
-});
+const grass=mat(0x58634d);
+const asphalt=mat(0x303740);
+const concrete=mat(0x777c80);
+const blue=mat(0x080d19);
+const yellow=mat(0xd6a83d);
+const white=mat(0xe4e7e8);
+const dark=mat(0x161b23);
+const red=mat(0x873d35);
 
-const wood = new THREE.MeshStandardMaterial({
-  color: 0xC58B43,
-  roughness: 0.3
-});
+/* =========================
+   СОЗДАНИЕ ОБЪЕКТОВ
+========================= */
 
-const white = new THREE.MeshStandardMaterial({
-  color: 0xffffff
-});
-
-// СОЗДАНИЕ СТОЛА
-const table = new THREE.Group();
-scene.add(table);
-
-const top = new THREE.Mesh(
-  new THREE.BoxGeometry(2.4, 0.25, 1.4),
-  wood
-);
-
-top.position.y = 1.5;
-top.castShadow = true;
-table.add(top);
-
-// Красивая золотая окантовка
-const border = new THREE.Mesh(
-  new THREE.BoxGeometry(2.46, 0.07, 1.46),
-  gold
-);
-
-border.position.y = 1.43;
-table.add(border);
-
-// Ножки
-const legs = [];
-
-for (let x of [-0.95, 0.95]) {
-  for (let z of [-0.48, 0.48]) {
-    const leg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 1.35, 0.18),
-      dark
-    );
-
-    leg.position.set(x, 0.7, z);
-    leg.castShadow = true;
-    table.add(leg);
-    legs.push(leg);
-
-    // Золотые наконечники
-    const foot = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.12, 0.12, 12),
-      gold
-    );
-
-    foot.position.set(x, 0.06, z);
-    table.add(foot);
-  }
+function cube(x,y,z,sx,sy,sz,material){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(sx,sy,sz),material
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+ return mesh;
 }
 
-// Декоративная поверхность
-const decoration = new THREE.Mesh(
-  new THREE.BoxGeometry(1.5, 0.035, 0.75),
-  gold
-);
+function ground(){
+ const g=cube(0,-0.6,0,500,1,500,grass);
+ g.receiveShadow=true;
 
-decoration.position.y = 1.65;
-table.add(decoration);
+ // Главная дорога
+ cube(0,-0.05,0,18,0.1,420,asphalt);
+ cube(0,-0.04,0,0.25,0.02,420,yellow);
 
-table.position.z = 2;
+ // Поперечные дороги
+ for(let z=-160;z<=160;z+=80){
+  cube(0,0,z,420,0.1,12,asphalt);
+ }
+}
 
-// ПОЛ
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(200, 200),
-  new THREE.MeshStandardMaterial({
-    color: 0x111C30,
-    roughness: 0.85
-  })
-);
+function building(x,z,w,d,h,color){
+ const body=cube(x,h/2,z,w,h,d,mat(color));
+ obstacles.push({x,z,r:Math.max(w,d)/2});
+ 
+ // Окна
+ for(let y=2;y<h-1;y+=3){
+  for(let xx=-w/2+2;xx<w/2-1;xx+=3){
+   cube(x+xx,y,z+d/2+0.06,1.3,1.4,0.12,
+    mat(0x9caeb6));
+  }
+ }
+ // Крыша
+ cube(x,h+0.1,z,w+0.3,0.3,d+0.3,dark);
+}
 
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.08;
-ground.receiveShadow = true;
-scene.add(ground);
+function city(){
+ // Кварталы
+ for(let i=0;i<34;i++){
+  const side=i%2===0?-1:1;
+  const z=-155+i*9.5;
+  building(side*(23+(i%3)*8),z,
+   15,13,18+(i%5)*5,
+   [0x9a9b91,0x777f86,0xb0a18d,0x687987][i%4]);
+ }
 
-// ДОРОГА
-const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(8, 200),
-  new THREE.MeshStandardMaterial({
-    color: 0x202B40,
-    roughness: 0.8
-  })
-);
+ // Высотные дома
+ for(let i=0;i<8;i++){
+  building(-75+i*22,-105,18,20,45+(i%3)*9,0x727d89);
+ }
 
-road.rotation.x = -Math.PI / 2;
-road.position.set(0, -0.05, -40);
-scene.add(road);
+ // Школа
+ building(48,-18,28,20,13,0xc0bca9);
+ cube(48,8,-7,8,2,0.5,yellow);
 
-// ПОЛОСЫ ДОРОГИ
-const lines = [];
+ // Промышленная зона
+ for(let i=0;i<5;i++){
+  building(100+i*19,100,15,20,14,0x6d7479);
+ }
+}
 
-for (let i = 0; i < 30; i++) {
-  const line = new THREE.Mesh(
-    new THREE.BoxGeometry(0.07, 0.02, 2),
-    gold
+/* =========================
+   ХОККЕЙНЫЙ КОМПЛЕКС
+========================= */
+
+function rink(){
+ // Площадка
+ cube(-32,0.15,15,43,0.3,65,mat(0xc9dce1));
+
+ // Лёд
+ cube(-32,0.34,15,39,0.1,61,mat(0xeaf5f7));
+
+ // Бортики
+ cube(-32,1,45,43,1.5,0.8,white);
+ cube(-32,1,-15,43,1.5,0.8,white);
+ cube(-53,1,15,0.8,1.5,60,white);
+ cube(-11,1,15,0.8,1.5,60,white);
+
+ // Красная линия
+ cube(-32,0.41,15,0.3,0.03,60,red);
+
+ // Ворота
+ for(const x of [-48,-16]){
+  cube(x,1,15,0.2,2,4,red);
+  cube(x,2,15,2,0.2,4,red);
+ }
+
+ // Световые опоры
+ for(const x of [-60,-5]){
+  for(const z of [-20,50]){
+   cube(x,8,z,0.4,16,0.4,dark);
+   const lamp=new THREE.PointLight(0xe5f2ff,35,30);
+   lamp.position.set(x,16,z);
+   scene.add(lamp);
+  }
+ }
+
+ // Два вагончика-раздевалки
+ trailer(-65,8,"РАЗДЕВАЛКА 1");
+ trailer(-65,23,"РАЗДЕВАЛКА 2");
+
+ // Информационная табличка
+ cube(-65,3,32,8,3,0.5,blue);
+ const sign=cube(-65,3,31.7,7.5,2.5,0.1,yellow);
+ sign.material=yellow;
+
+ // Школа рядом с кортом
+ cube(-5,0.5,-30,25,1,12,concrete);
+}
+
+function trailer(x,z,name){
+ cube(x,2,z,12,4,7,mat(0x9ba5a8));
+ cube(x,4.1,z,12.2,0.25,7.2,dark);
+ cube(x,2,z+3.6,2,2.8,0.15,blue);
+ cube(x-3,2,z-3.65,2.3,1.5,0.1,white);
+ obstacles.push({x,z,r:7});
+
+ const label=cube(x,4.8,z,0.1,0.1,0.1,yellow);
+ interactables.push({
+  mesh:label,x,z,text:name,
+  action:()=>{
+   showMessage(name+" — здесь собирается команда «Юность»");
+   if(mission===0){
+    mission=1;
+    $("mission").textContent="ЗАДАНИЕ: Найти воскресшего тренера";
+   }
+  }
+ });
+}
+
+/* =========================
+   МАШИНЫ
+========================= */
+
+function car(x,z,color,speed=5){
+ const group=new THREE.Group();
+ const body=new THREE.Mesh(
+  new THREE.BoxGeometry(3,1.1,5),
+  mat(color)
+ );
+ body.position.y=0.9;
+ group.add(body);
+
+ const roof=new THREE.Mesh(
+  new THREE.BoxGeometry(2.4,1,2.5),
+  mat(0x303b45)
+ );
+ roof.position.set(0,1.8,-0.2);
+ group.add(roof);
+
+ for(const xx of [-1.4,1.4]){
+  for(const zz of [-1.5,1.5]){
+   const wheel=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.48,0.48,0.35,12),
+    dark
+   );
+   wheel.rotation.z=Math.PI/2;
+   wheel.position.set(xx,0.55,zz);
+   group.add(wheel);
+  }
+ }
+
+ group.position.set(x,0,z);
+ scene.add(group);
+ cars.push({group,speed,origin:x});
+}
+
+function traffic(){
+ const colors=[0x243b59,0x8c3932,0xc0c0b9,0x24282d,0xd1a33e];
+ for(let i=0;i<10;i++){
+  car(-6+(i%2)*12,-180+i*38,colors[i%5],5+i%4);
+ }
+}
+
+/* =========================
+   ПЕРСОНАЖИ
+========================= */
+
+function person(x,z,color,zombie=false){
+ const group=new THREE.Group();
+
+ const body=new THREE.Mesh(
+  new THREE.CylinderGeometry(0.38,0.48,1.5,8),
+  mat(color)
+ );
+ body.position.y=1.2;
+ group.add(body);
+
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(0.4,12,10),
+  mat(zombie?0x9da88a:0xd1a17f)
+ );
+ head.position.y=2.25;
+ group.add(head);
+
+ const legs=[];
+ for(const xx of [-0.23,0.23]){
+  const leg=new THREE.Mesh(
+   new THREE.BoxGeometry(0.28,0.9,0.35),
+   dark
   );
+  leg.position.set(xx,0.45,0);
+  group.add(leg);
+  legs.push(leg);
+ }
 
-  line.position.set(0, 0.01, -i * 4);
-  scene.add(line);
-  lines.push(line);
+ group.position.set(x,0,z);
+ scene.add(group);
+ return group;
 }
 
-// БОКОВЫЕ ОГНИ
-for (let i = 0; i < 30; i++) {
-  for (let side of [-1, 1]) {
-    const light = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.12, 0.12),
-      gold
-    );
+function spawnPeople(){
+ for(let i=0;i<13;i++){
+  const x=35+(i%4)*4;
+  const z=-55+i*9;
+  const p=person(x,z,[0x263e57,0x8a6c45,0x455b48][i%3]);
+  people.push({mesh:p,x,z,phase:Math.random()*6});
+ }
 
-    light.position.set(side * 4.5, 0.1, -i * 4);
-    scene.add(light);
+ // Воскресший тренер
+ const coach=person(-32,9,0x080d19);
+ coach.scale.set(1.15,1.15,1.15);
+ interactables.push({
+  mesh:coach,x:-32,z:9,
+  text:"ТРЕНЕР",
+  action:()=>{
+   showMessage("ТРЕНЕР: «Юность» должна выйти на лёд. Но сначала спаси команду!");
+   mission=2;
+   $("mission").textContent="ЗАДАНИЕ: Очистить корт от зомби";
   }
+ });
 }
 
-// ПРЕПЯТСТВИЯ
-const obstacles = [];
+/* =========================
+   ЗОМБИ
+========================= */
 
-function createObstacle() {
-  const obstacle = new THREE.Group();
+function spawnZombie(x,z){
+ const mesh=person(x,z,0x60734e,true);
+ mesh.scale.set(1.1,1.1,1.1);
+ zombies.push({
+  mesh,hp:3,speed:1.6+Math.random()*1.1,
+  attack:0,alive:true
+ });
+}
 
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(1.1, 1.3, 0.8),
-    new THREE.MeshStandardMaterial({
-      color: 0xC64B42,
-      roughness: 0.5
-    })
+function zombieWave(){
+ for(let i=0;i<14;i++){
+  spawnZombie(
+   -32+(Math.random()-0.5)*65,
+   65+Math.random()*100
   );
-
-  body.position.y = 0.65;
-  body.castShadow = true;
-  obstacle.add(body);
-
-  const stripe = new THREE.Mesh(
-    new THREE.BoxGeometry(1.15, 0.16, 0.85),
-    gold
-  );
-
-  stripe.position.y = 0.8;
-  obstacle.add(stripe);
-
-  obstacle.position.set(
-    [-2.4, 0, 2.4][Math.floor(Math.random() * 3)],
-    0,
-    -65
-  );
-
-  scene.add(obstacle);
-  obstacles.push(obstacle);
+ }
 }
 
-// ПЕРЕМЕННЫЕ ИГРЫ
-let playing = false;
-let lane = 1;
-let jumping = false;
-let velocityY = 0;
-let speed = 0.32;
-let score = 0;
-let spawnTimer = 0;
-let lastTime = 0;
+/* =========================
+   ИГРОК
+========================= */
 
-let best = Number(localStorage.getItem('tableBest') || 0);
+const playerObject=new THREE.Object3D();
+scene.add(playerObject);
+playerObject.add(camera);
+camera.position.set(0,1.7,0);
 
-document.getElementById('best').textContent = best;
+const weapon=new THREE.Group();
+camera.add(weapon);
 
-const scoreElement = document.getElementById('score');
-const screen = document.getElementById('screen');
-const controls = document.getElementById('controls');
+const gunBody=cube(0,0,0,0.18,0.18,0.65,dark);
+gunBody.position.set(0.35,-0.32,-0.7);
+weapon.add(gunBody);
 
-// УПРАВЛЕНИЕ
-function moveLeft() {
-  if (playing) lane = Math.max(0, lane - 1);
-}
+// Мушка
+const barrel=cube(0,0,0,0.09,0.09,0.5,yellow);
+barrel.position.set(0.35,-0.3,-1.15);
+weapon.add(barrel);
 
-function moveRight() {
-  if (playing) lane = Math.min(2, lane + 1);
-}
+/* =========================
+   УПРАВЛЕНИЕ
+========================= */
 
-function jump() {
-  if (playing && !jumping) {
-    jumping = true;
-    velocityY = 0.23;
-  }
-}
+document.addEventListener("keydown",e=>{
+ keys[e.code]=true;
+ if(e.code==="KeyE")interact();
+});
+document.addEventListener("keyup",e=>keys[e.code]=false);
 
-addEventListener('keydown', e => {
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLeft();
-  if (e.code === 'ArrowRight' || e.code === 'KeyD') moveRight();
-  if (e.code === 'Space' || e.code === 'ArrowUp') {
-    e.preventDefault();
-    jump();
-  }
+document.addEventListener("mousemove",e=>{
+ if(document.pointerLockElement===renderer.domElement){
+  yaw-=e.movementX*0.002;
+  pitch-=e.movementY*0.002;
+  pitch=Math.max(-1.35,Math.min(1.35,pitch));
+ }
 });
 
-function bindButton(id, action) {
-  const element = document.getElementById(id);
-  element.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    action();
-  });
-}
-
-bindButton('left', moveLeft);
-bindButton('right', moveRight);
-bindButton('jump', jump);
-
-// СТАРТ
-function startGame() {
-  obstacles.forEach(o => scene.remove(o));
-  obstacles.length = 0;
-
-  lane = 1;
-  score = 0;
-  speed = 0.32;
-  spawnTimer = 0;
-  jumping = false;
-  velocityY = 0;
-
-  table.position.set(0, 0, 2);
-
-  playing = true;
-  lastTime = performance.now();
-
-  screen.classList.add('hidden');
-  controls.classList.remove('hidden');
-
-  scoreElement.textContent = '0';
-}
-
-document.getElementById('start').onclick = startGame;
-
-// КОНЕЦ ИГРЫ
-function gameOver() {
-  playing = false;
-  controls.classList.add('hidden');
-
-  if (score > best) {
-    best = score;
-    localStorage.setItem('tableBest', best);
+renderer.domElement.addEventListener("click",()=>{
+ if(started && !gameOver){
+  if(document.pointerLockElement!==renderer.domElement){
+   renderer.domElement.requestPointerLock();
+  }else{
+   shoot();
   }
+ }
+});
 
-  document.getElementById('best').textContent = best;
+function movePlayer(dt){
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const direction=new THREE.Vector3();
 
-  document.getElementById('title').innerHTML = 'СТОЛ<br>УПАЛ.';
-  document.getElementById('description').innerHTML =
-    'Твой результат: <b>' + score +
-    '</b><br>Рекорд: <b>' + best +
-    '</b><br><br>Попробуешь ещё раз?';
+ if(keys.KeyW)direction.add(forward);
+ if(keys.KeyS)direction.sub(forward);
+ if(keys.KeyD)direction.add(right);
+ if(keys.KeyA)direction.sub(right);
 
-  document.getElementById('start').textContent = 'ЕЩЁ РАЗ';
+ if(direction.length()>0){
+  direction.normalize();
+  const speed=keys.ShiftLeft?player.run:player.speed;
+  const nx=playerObject.position.x+direction.x*speed*dt;
+  const nz=playerObject.position.z+direction.z*speed*dt;
 
-  screen.classList.remove('hidden');
+  if(!collides(nx,nz)){
+   playerObject.position.x=nx;
+   playerObject.position.z=nz;
+  }
+ }
+ playerObject.rotation.y=yaw;
+ camera.rotation.x=pitch;
+ camera.rotation.y=0;
+ camera.rotation.order="YXZ";
 }
 
-// АНИМАЦИЯ
-function animate(time) {
-  requestAnimationFrame(animate);
+function collides(x,z){
+ if(Math.abs(x)>220||Math.abs(z)>220)return true;
+ return obstacles.some(o=>
+  Math.hypot(x-o.x,z-o.z)<o.r+0.8
+ );
+}
 
-  const dt = Math.min((time - lastTime) / 16.67, 2);
-  lastTime = time;
+/* =========================
+   СТРЕЛЬБА
+========================= */
 
-  if (playing) {
-    score += speed * dt * 0.4;
-    speed += 0.00015 * dt;
+function shoot(){
+ if(!started||gameOver||fireCooldown>0)return;
+ if(ammo<=0){
+  showMessage("НЕТ ПАТРОНОВ");
+  return;
+ }
 
-    scoreElement.textContent = Math.floor(score);
+ ammo--;
+ fireCooldown=0.25;
+ $("ammo").textContent=ammo;
 
-    // Движение по полосам
-    const targetX = [-2.4, 0, 2.4][lane];
+ raycaster.setFromCamera(
+  new THREE.Vector2(0,0),camera
+ );
 
-    table.position.x +=
-      (targetX - table.position.x) * 0.18 * dt;
+ const targets=zombies
+  .filter(z=>z.alive)
+  .map(z=>z.mesh);
 
-    // Прыжок
-    if (jumping) {
-      table.position.y += velocityY * dt;
-      velocityY -= 0.012 * dt;
+ const hits=raycaster.intersectObjects(targets,true);
 
-      if (table.position.y <= 0) {
-        table.position.y = 0;
-        jumping = false;
-        velocityY = 0;
-      }
+ if(hits.length){
+  let object=hits[0].object;
+  while(object.parent && !targets.includes(object)){
+   object=object.parent;
+  }
+  const zombie=zombies.find(z=>z.mesh===object);
+  if(zombie){
+   zombie.hp--;
+   if(zombie.hp<=0){
+    zombie.alive=false;
+    scene.remove(zombie.mesh);
+    kills++;
+    $("kills").textContent=kills;
+    if(kills>=14 && mission===2){
+     mission=3;
+     $("mission").textContent="ЗАДАНИЕ ВЫПОЛНЕНО: Юность спасена!";
+     showMessage("ПОБЕДА! ТРЕНЕР ВОЗВРАЩАЕТ КОМАНДУ НА ЛЁД!");
     }
-
-    // Бег ножек
-    const run = Math.sin(time * 0.018) * 0.35;
-
-    legs[0].rotation.x = run;
-    legs[1].rotation.x = -run;
-    legs[2].rotation.x = -run;
-    legs[3].rotation.x = run;
-
-    // Небольшое движение корпуса
-    top.rotation.z = Math.sin(time * 0.012) * 0.025;
-
-    // Движение дороги
-    lines.forEach(line => {
-      line.position.z += speed * dt;
-
-      if (line.position.z > 8) {
-        line.position.z -= 120;
-      }
-    });
-
-    // Создание препятствий
-    spawnTimer += dt;
-
-    if (spawnTimer > 85) {
-      createObstacle();
-      spawnTimer = 0;
-    }
-
-    // Движение препятствий
-    for (let i = obstacles.length - 1; i >= 0; i--) {
-      const o = obstacles[i];
-
-      o.position.z += speed * dt;
-
-      if (o.position.z > 10) {
-        scene.remove(o);
-        obstacles.splice(i, 1);
-        continue;
-      }
-
-      // Столкновение
-      const sameLane =
-        Math.abs(o.position.x - table.position.x) < 1.3;
-
-      const near =
-        Math.abs(o.position.z - table.position.z) < 1.1;
-
-      const isJumping = table.position.y > 0.7;
-
-      if (sameLane && near && !isJumping) {
-        gameOver();
-        break;
-      }
-    }
+   }
   }
-
-  // Камера следует за столом
-  camera.position.x +=
-    (table.position.x * 0.2 - camera.position.x) * 0.04;
-
-  camera.lookAt(table.position.x * 0.15, 1, -3);
-
-  renderer.render(scene, camera);
+ }
 }
 
-requestAnimationFrame(animate);
+/* =========================
+   ВЗАИМОДЕЙСТВИЕ
+========================= */
 
-// АДАПТАЦИЯ
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+function interact(){
+ if(!started||gameOver)return;
+
+ let nearest=null;
+ let distance=5;
+
+ for(const item of interactables){
+  const d=Math.hypot(
+   playerObject.position.x-item.x,
+   playerObject.position.z-item.z
+  );
+  if(d<distance){
+   distance=d;
+   nearest=item;
+  }
+ }
+
+ if(nearest)nearest.action();
+ else showMessage("Здесь пока нечего делать");
+}
+
+function showMessage(text){
+ $("message").textContent=text;
+ messageTimer=4;
+}
+
+/* =========================
+   ИИ И АНИМАЦИИ
+========================= */
+
+function updateZombies(dt){
+ for(const z of zombies){
+  if(!z.alive)continue;
+
+  const dx=playerObject.position.x-z.mesh.position.x;
+  const dz=playerObject.position.z-z.mesh.position.z;
+  const distance=Math.hypot(dx,dz);
+
+  if(distance<35){
+   z.mesh.position.x+=dx/distance*z.speed*dt;
+   z.mesh.position.z+=dz/distance*z.speed*dt;
+   z.mesh.rotation.y=Math.atan2(-dx,-dz);
+  }
+
+  if(distance<1.6){
+   z.attack-=dt;
+   if(z.attack<=0){
+    hp=Math.max(0,hp-8);
+    $("hp").textContent=hp;
+    z.attack=1.2;
+    if(hp<=0){
+     gameOver=true;
+     showMessage("ТЫ ПРОИГРАЛ. ОБНОВИ СТРАНИЦУ.");
+     document.exitPointerLock?.();
+    }
+   }
+  }
+ }
+}
+
+function updatePeople(dt){
+ for(const p of people){
+  p.phase+=dt;
+  p.mesh.position.x=p.x+Math.sin(p.phase*0.5)*1.5;
+  p.mesh.position.z=p.z+Math.cos(p.phase*0.5)*1.5;
+ }
+}
+
+function updateCars(dt){
+ for(const c of cars){
+  c.group.position.z+=c.speed*dt;
+  if(c.group.position.z>210){
+   c.group.position.z=-210;
+  }
+ }
+}
+
+/* =========================
+   СТАРТ
+========================= */
+
+function startGame(){
+ $("menu").style.display="none";
+ $("hud").style.display="block";
+ started=true;
+ renderer.domElement.requestPointerLock?.();
+ showMessage("Добро пожаловать в Набережные Челны...");
+}
+
+function init(){
+ ground();
+ city();
+ rink();
+ traffic();
+ spawnPeople();
+ zombieWave();
+
+ playerObject.position.set(0,0,105);
+}
+
+init();
+
+/* =========================
+   ГЛАВНЫЙ ЦИКЛ
+========================= */
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ const dt=Math.min(clock.getDelta(),0.05);
+
+ if(started&&!gameOver){
+  movePlayer(dt);
+  updateZombies(dt);
+  updatePeople(dt);
+  updateCars(dt);
+
+  fireCooldown=Math.max(0,fireCooldown-dt);
+
+  if(messageTimer>0){
+   messageTimer-=dt;
+   if(messageTimer<=0)$("message").textContent="";
+  }
+
+  weapon.position.y=Math.sin(clock.elapsedTime*10)*0.004;
+ }
+
+ renderer.render(scene,camera);
+}
+animate();
+
+/* =========================
+   АДАПТАЦИЯ ЭКРАНА
+========================= */
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 });
+
+window.startGame=startGame;
+window.shoot=shoot;
+window.interact=interact;
+
 </script>
-
 </body>
 </html>
